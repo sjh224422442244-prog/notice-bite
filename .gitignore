@@ -1,0 +1,9 @@
+# 비밀 정보 — 절대 커밋 금지
+.env
+
+# 로컬 환경 / 자동 생성 파일
+.venv/
+__pycache__/
+*.pyc
+instance/
+*.db

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>공지 붙여넣고,<br><em>마감일만</em> 챙기세요</h1>
+  <p class="lead">공지 본문을 붙여넣거나 첨부 안내문(PDF)·포스터 사진을 올리면, AI가 3줄 요약과 마감일·대상·준비물·주의사항을 정리해 드려요.</p>
+
+  <form class="composer" method="post" action="{{ url_for('analyze') }}" id="composer" enctype="multipart/form-data">
+    <textarea name="text" id="text" rows="9" maxlength="{{ max_len }}"
+      placeholder="학교 홈페이지나 단톡방의 공지 본문을 그대로 붙여넣으세요.&#10;첨부 안내문(PDF)이나 포스터 사진만 올려도 돼요.">{{ text }}</textarea>
+    <div class="attach-row">
+      <label class="attach-btn" for="file">📎 PDF·사진 첨부</label>
+      <input type="file" name="file" id="file" accept=".pdf,image/png,image/jpeg,image/webp" hidden>
+      <span class="attach-name" id="file-name" hidden>
+        <span id="file-label"></span>
+        <button type="button" class="attach-clear" id="file-clear" aria-label="첨부 취소">✕</button>
+      </span>
+      <span class="attach-hint muted" id="file-hint">PDF·JPG·PNG, {{ max_file_mb }}MB 이하 · HWP는 PDF로 저장해서 올려 주세요</span>
+    </div>
+    {% if error %}<p class="alert" role="alert">⚠️ {{ error }}</p>{% endif %}
+    <div class="composer-bar">
+      <button type="button" class="btn ghost" id="fill-demo">예시 공지 넣기</button>
+      <span class="count"><span id="count">{{ text|length }}</span> / {{ max_len }}</span>
+      <button type="submit" class="btn primary" id="submit">
+        <span class="label">AI로 정리하기</span>
+        <span class="loading"><span class="spinner"></span>AI가 공지를 읽는 중…</span>
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="list">
+  <div class="list-head">
+    <h2>정리된 공지</h2>
+    <span class="muted">마감 임박 순</span>
+  </div>
+  {% if notices %}
+  <ul class="cards">
+    {% for n in notices %}
+    {% set label, level = dday(n.deadline) %}
+    <li>
+      <a class="card {{ 'is-past' if level == 'past' }}" href="{{ url_for('detail', notice_id=n.id) }}">
+        <div class="card-top">
+          <span class="chip cat-{{ n.category }}">{{ n.category }}</span>
+          {% if label %}<span class="dday {{ level }}">{{ label }}</span>{% endif %}
+        </div>
+        <h3>{{ n.title }}</h3>
+        <p>{{ n.summary[0] }}</p>
+        <div class="card-foot muted">
+          {% if n.deadline %}마감 {{ n.deadline }}{% else %}마감일 없음{% endif %}
+          {% if n.attachment_name %} · 📎 첨부{% endif %}
+          {% if n.model == '예시 데이터' %} · 예시{% endif %}
+        </div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">아직 정리된 공지가 없어요. 위에 첫 공지를 붙여넣어 보세요.</p>
+  {% endif %}
+</section>
+
+<script>
+  const text = document.getElementById('text');
+  const count = document.getElementById('count');
+  const form = document.getElementById('composer');
+  text.addEventListener('input', () => { count.textContent = text.value.length; });
+  document.getElementById('fill-demo').addEventListener('click', () => {
+    text.value = {{ demo_text|tojson }};
+    count.textContent = text.value.length;
+    text.focus();
+  });
+  const file = document.getElementById('file');
+  const fileName = document.getElementById('file-name');
+  const fileHint = document.getElementById('file-hint');
+  const MAX_BYTES = {{ max_file_mb }} * 1024 * 1024;
+  function showFile() {
+    const f = file.files[0];
+    fileName.hidden = !f;
+    fileHint.hidden = !!f;
+    if (f) document.getElementById('file-label').textContent = `${f.name} (${(f.size / 1024 / 1024).toFixed(1)}MB)`;
+  }
+  file.addEventListener('change', () => {
+    const f = file.files[0];
+    if (f && f.size > MAX_BYTES) {
+      alert('파일이 너무 커요. {{ max_file_mb }}MB 이하로 올려 주세요.');
+      file.value = '';
+    }
+    showFile();
+  });
+  document.getElementById('file-clear').addEventListener('click', () => { file.value = ''; showFile(); });
+  // 입력창에 파일을 끌어다 놓아도 첨부되게
+  form.addEventListener('dragover', (e) => { e.preventDefault(); form.classList.add('is-drag'); });
+  form.addEventListener('dragleave', () => form.classList.remove('is-drag'));
+  form.addEventListener('drop', (e) => {
+    form.classList.remove('is-drag');
+    if (!e.dataTransfer.files.length) return;
+    e.preventDefault();
+    file.files = e.dataTransfer.files;
+    file.dispatchEvent(new Event('change'));
+  });
+  form.addEventListener('submit', (e) => {
+    if (!file.files.length && text.value.trim().length < {{ min_len }}) {
+      e.preventDefault();
+      alert('공지 본문을 {{ min_len }}자 이상 붙여넣거나 PDF·사진을 첨부해 주세요.');
+      return;
+    }
+    const btn = document.getElementById('submit');
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+  });
+  // 뒤로가기로 돌아왔을 때 버튼이 '읽는 중' 상태로 남지 않게
+  window.addEventListener('pageshow', () => {
+    const btn = document.getElementById('submit');
+    btn.disabled = false;
+    btn.classList.remove('is-loading');
+  });
+</script>
+{% endblock %}

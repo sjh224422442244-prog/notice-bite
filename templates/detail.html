@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ n.title }} · 공지 한입{% endblock %}
+{% block content %}
+{% set label, level = dday(n.deadline) %}
+<a class="back" href="{{ url_for('index') }}">← 목록으로</a>
+
+<article class="detail">
+  <div class="card-top">
+    <span class="chip cat-{{ n.category }}">{{ n.category }}</span>
+    {% if label %}<span class="dday big {{ level }}">{{ label }}</span>{% endif %}
+  </div>
+  <h1>{{ n.title }}</h1>
+
+  {% if n.attachment_mime.startswith('image/') %}
+  <p class="photo-warning">📷 사진에서 읽은 결과예요. 흐리거나 기울어진 사진은 글자를 잘못 읽을 수 있으니, 아래 <strong>첨부 원본 열기</strong>로 날짜와 조건을 꼭 확인하세요.</p>
+  {% endif %}
+
+  <section class="summary">
+    <h2>3줄 요약</h2>
+    <ol>
+      {% for line in n.summary %}<li>{{ line }}</li>{% endfor %}
+    </ol>
+  </section>
+
+  {% if n.cautions %}
+  <section class="cautions">
+    <h2>⚠️ 놓치면 손해</h2>
+    <ul>
+      {% for c in n.cautions %}<li>{{ c }}</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <dl class="facts">
+    <div class="fact">
+      <dt>⏰ 마감</dt>
+      <dd>
+        {% if n.deadline %}<strong>{{ n.deadline }}</strong>{% else %}<span class="muted">공지에 없음</span>{% endif %}
+        {% if n.deadline_note %}<div class="note">{{ n.deadline_note }}</div>{% endif %}
+      </dd>
+    </div>
+    <div class="fact">
+      <dt>🙋 대상</dt>
+      <dd>{{ n.target or '' }}{% if not n.target %}<span class="muted">공지에 없음</span>{% endif %}</dd>
+    </div>
+    <div class="fact">
+      <dt>📝 신청 방법</dt>
+      <dd>{{ n.how_to_apply or '' }}{% if not n.how_to_apply %}<span class="muted">공지에 없음</span>{% endif %}</dd>
+    </div>
+    <div class="fact">
+      <dt>📎 준비물</dt>
+      <dd>
+        {% if n.documents %}
+        <ul class="checklist">
+          {% for d in n.documents %}
+          <li><label><input type="checkbox"> {{ d }}</label></li>
+          {% endfor %}
+        </ul>
+        {% else %}<span class="muted">공지에 없음</span>{% endif %}
+      </dd>
+    </div>
+    <div class="fact">
+      <dt>☎️ 문의</dt>
+      <dd>{{ n.contact or '' }}{% if not n.contact %}<span class="muted">공지에 없음</span>{% endif %}</dd>
+    </div>
+  </dl>
+
+  <div class="actions">
+    {% if n.deadline %}
+    <a class="btn primary" href="{{ url_for('calendar', notice_id=n.id) }}">📅 캘린더에 마감일 추가</a>
+    {% endif %}
+    <a class="btn ghost" href="{{ url_for('index') }}">다른 공지 정리하기</a>
+  </div>
+
+  {% if n.attachment_name %}
+  <a class="attachment-link" href="{{ url_for('attachment', notice_id=n.id) }}" target="_blank" rel="noopener">
+    <span>{{ '📄' if n.attachment_mime == 'application/pdf' else '🖼️' }}</span>
+    <span class="attachment-text"><strong>{{ n.attachment_name }}</strong><span class="muted">첨부 원본 열기 · AI 결과와 비교해 보세요</span></span>
+  </a>
+  {% endif %}
+
+  {% if n.original_text %}
+  <details class="original">
+    <summary>원문 보기 <span class="muted">· AI 결과가 맞는지 원문과 비교해 보세요</span></summary>
+    <pre>{{ n.original_text }}</pre>
+  </details>
+  {% endif %}
+  <p class="meta muted">정리: {{ n.model }} · {{ n.created_at.replace('T', ' ') }}</p>
+</article>
+{% endblock %}

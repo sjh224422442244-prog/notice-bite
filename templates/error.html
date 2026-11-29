@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>앗, 잠깐만요</h1>
+  <p class="lead">{{ message }}</p>
+  <a class="btn primary" href="{{ url_for('index') }}">처음으로</a>
+</section>
+{% endblock %}

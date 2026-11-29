@@ -2,7 +2,9 @@
 import json
 import os
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+
+KST = timezone(timedelta(hours=9))  # Render 서버는 UTC라서, 저장 시각은 한국 시간으로 맞춘다
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS notices (
@@ -72,7 +74,7 @@ def insert(path, data):
         cur = conn.execute(
             f"INSERT INTO notices ({', '.join(FIELDS)}, created_at) "
             f"VALUES ({', '.join('?' * len(FIELDS))}, ?)",
-            [*(row[f] for f in FIELDS), datetime.now().isoformat(timespec="seconds")],
+            [*(row[f] for f in FIELDS), datetime.now(KST).replace(tzinfo=None).isoformat(timespec="seconds")],
         )
         return cur.lastrowid
 

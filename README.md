@@ -2,7 +2,8 @@
 
 > 긴 학교 공지를 붙여넣으면 Gemini AI가 **3줄 요약**과 **마감일 · 대상 · 준비물 · 신청 방법**을 정리해 주는 웹서비스
 
-- 배포 URL: (Render 배포 후 입력)
+- 배포 URL: https://notice-bite.onrender.com
+- GitHub: https://github.com/sjh224422442244-prog/notice-bite
 - 기술 스택: Python 3.12, Flask, SQLite, Jinja2, Google Gemini API (`google-genai`), Gunicorn, Render
 
 ## 해결하려는 문제

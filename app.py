@@ -1,6 +1,7 @@
 """공지 한입 — 긴 학교 공지를 붙여넣으면 Gemini가 3줄 요약과 마감일·대상·준비물을 뽑아주는 서비스."""
 import io
 import os
+import re
 from datetime import datetime, timedelta, timezone
 
 from dotenv import load_dotenv
@@ -151,12 +152,54 @@ def too_large(_):
     return render_home("", f"파일이 너무 커요. {MAX_FILE_MB}MB 이하로 올려 주세요.", 413)
 
 
+# 주소에 쓰이는 ASCII 문자만 잡는다. 그래야 "https://forms.gle/abc까지"처럼 한글이 바로 붙어도 주소만 떨어진다.
+URL_RE = re.compile(r"(?:https?://|www\.)[A-Za-z0-9\-._~:/?#@!$&*+,;=%]+", re.IGNORECASE)
+LABEL_STRIP = " \t:：-–—→·•*▶►☞(（[【<"
+
+
+def extract_links(text, limit=8):
+    """원문에 적힌 링크를 그대로 찾아 [{label, url}]로 돌려준다.
+    AI가 주소를 옮겨 적다 한 글자라도 틀리면 엉뚱한 페이지로 가므로, 링크는 AI를 거치지 않고 원문에서 뽑는다."""
+    links, seen = [], set()
+    lines = (text or "").splitlines()
+    for i, line in enumerate(lines):
+        for m in URL_RE.finditer(line):
+            url = m.group().rstrip(".,;:!?")
+            if url.lower().startswith("www."):
+                url = "https://" + url
+            if url in seen or len(url) < 12:
+                continue
+            seen.add(url)
+            # 이름은 같은 줄의 주소 앞부분("첫번째 설문 : https://…"), 없으면 바로 윗줄("두번째 설문\n: https://…")
+            label = line[:m.start()].strip(LABEL_STRIP)
+            if not label and i > 0 and not URL_RE.search(lines[i - 1]):
+                label = lines[i - 1].strip(LABEL_STRIP)
+            if not label or len(label) > 30:
+                label = url.split("/")[2]  # 이름을 못 찾으면 도메인(forms.gle 등)
+            links.append({"label": label, "url": url})
+            if len(links) >= limit:
+                return links
+    return links
+
+
+def hide_link_urls(text, links):
+    """신청 방법에 AI가 주소를 그대로 적었으면, 링크 줄과 겹치지 않게 '아래 링크'로 바꾼다.
+    프롬프트에 규칙을 넣어 봤더니 계절학기 마감일이 가끔 흔들려서(9회 중 2회 12/9), 화면에서만 바꾼다."""
+    for link in links:
+        url = link["url"]
+        for form in (url, url.split("://", 1)[1]):
+            text = text.replace(form, "아래 링크")
+    return text
+
+
 @app.get("/notice/<int:notice_id>")
 def detail(notice_id):
     notice = db.get(DB_PATH, notice_id)
     if not notice:
         abort(404)
-    return render_template("detail.html", n=notice)
+    links = extract_links(notice["original_text"])
+    return render_template("detail.html", n=notice, links=links,
+                           how_to_apply=hide_link_urls(notice["how_to_apply"] or "", links))
 
 
 @app.get("/notice/<int:notice_id>/calendar.ics")

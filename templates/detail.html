@@ -45,8 +45,23 @@
     </div>
     <div class="fact">
       <dt>📝 신청 방법</dt>
-      <dd>{{ n.how_to_apply or '' }}{% if not n.how_to_apply %}<span class="muted">공지에 없음</span>{% endif %}</dd>
+      <dd>{{ how_to_apply }}{% if not how_to_apply %}<span class="muted">공지에 없음</span>{% endif %}</dd>
     </div>
+    {% if links %}
+    <div class="fact">
+      <dt>🔗 링크</dt>
+      <dd>
+        <ul class="links">
+          {% for l in links %}
+          <li><a href="{{ l.url }}" target="_blank" rel="noopener noreferrer">
+            <strong>{{ l.label }}</strong><span class="muted">{{ l.url }}</span>
+          </a></li>
+          {% endfor %}
+        </ul>
+        <div class="note">원문에 적힌 주소를 그대로 가져왔어요.</div>
+      </dd>
+    </div>
+    {% endif %}
     <div class="fact">
       <dt>📎 준비물</dt>
       <dd>

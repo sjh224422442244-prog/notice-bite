@@ -168,8 +168,16 @@ a { color: inherit; }
 .facts { margin: 20px 0 0; display: grid; gap: 0; }
 .fact { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .fact dt { font-weight: 700; color: var(--muted); }
-.fact dd { margin: 0; }
+.fact dd { margin: 0; min-width: 0; }
 .note { color: var(--muted); font-size: 14px; }
+.links { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; }
+.links a {
+  display: flex; flex-direction: column; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px;
+  text-decoration: none; background: #fffdf9; min-width: 0;
+}
+.links a:hover { border-color: var(--accent); }
+.links strong { color: var(--accent); }
+.links .muted { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .checklist { list-style: none; margin: 0; padding: 0; }
 .checklist li + li { margin-top: 4px; }
 .checklist input { accent-color: var(--accent); width: 16px; height: 16px; vertical-align: -2px; }
